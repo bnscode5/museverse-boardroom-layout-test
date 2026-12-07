@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MUSEVERSE — Boardroom Layout Test</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#17111f; }
+#viewport { position:fixed; inset:0; display:grid; place-items:center; overflow:hidden; }
+#stage {
+  position:relative; width:1536px; height:865px; flex:none;
+  transform-origin:top left; overflow:hidden;
+}
+#environment { position:absolute; inset:0; width:1536px; height:865px; }
+.layer { position:absolute; inset:0; pointer-events:none; }
+.asset { position:absolute; display:block; object-fit:contain; }
+.chair-group { position:absolute; width:0; height:0; }
+.chair-group img { position:absolute; object-fit:contain; transform:translate(-50%,-50%); }
+.chair-group .base { width:66px; height:44px; }
+.chair-group .seat { width:62px; height:41px; }
+.chair-group .back { width:72px; height:69px; }
+.chair-group .character { height:104px; width:auto; }
+.chair-group.nw .character { height:102px; }
+#table { left:568px; top:382px; width:420px; height:268px; }
+#far-row { z-index:10; }
+#table-layer { z-index:20; }
+#near-row { z-index:30; }
+.debug #stage { outline:2px solid #ffdf62; }
+.debug .chair-group::after {
+ content:""; position:absolute; left:-4px; top:-4px; width:8px; height:8px;
+ border-radius:50%; background:#ffdf62; box-shadow:0 0 0 5px #ffdf6244;
+}
+#toolbar {
+ position:fixed; z-index:100; top:12px; left:12px;
+ display:flex; gap:8px; align-items:center;
+ font:13px/1.2 system-ui,sans-serif; color:#fff;
+}
+#toolbar button {
+ border:1px solid #ffffff44; background:#34234b; color:#fff;
+ border-radius:999px; padding:8px 12px; cursor:pointer;
+}
+#toolbar span { background:#241a33cc; border-radius:8px; padding:7px 10px; }
+@media (max-width:600px) { #toolbar { top:6px; left:6px; } #toolbar span { display:none; } }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <main id="stage" aria-label="MUSEVERSE boardroom test stage">
+    <img id="environment" src="./assets/environment/office-layout.webp" alt="">
+    <div id="far-row" class="layer"></div>
+    <div id="table-layer" class="layer">
+      <img id="table" class="asset" src="./assets/boardroom/boardroom-table.webp" alt="">
+    </div>
+    <div id="near-row" class="layer"></div>
+  </main>
+</div>
+<div id="toolbar">
+  <button id="debugBtn" type="button">Debug: OFF</button>
+  <span>Boardroom layout test · 6 seats · modular WebP</span>
+</div>
+<script>
+const STAGE = { width:1536, height:865 };
+const farSeats = [
+  {x:652, y:485}, {x:772, y:449}, {x:892, y:413}
+]; // SE-facing row, placed on the far/NW side of the table
+const nearSeats = [
+  {x:696, y:613}, {x:816, y:577}, {x:936, y:541}
+]; // NW-facing row, placed on the near/SE side
+
+function addChair(parent, direction, point, index) {
+  const group = document.createElement("div");
+  group.className = "chair-group " + direction.toLowerCase();
+  group.style.left = point.x + "px";
+  group.style.top = point.y + "px";
+  const base = `./assets/boardroom/chair-${direction}/`;
+  const items = [
+    ["base", base+"base.webp", 0, 7],
+    ["seat", base+"seat.webp", 0, -28],
+    ["back", base+"back.webp", 0, -57],
+    ["character", `./assets/boardroom/characters/idle-${direction}-frame-01.webp`, 0, -48]
+  ];
+  for (const [cls, src, dx, dy] of items) {
+    const img = document.createElement("img");
+    img.className = cls;
+    img.src = src;
+    img.alt = "";
+    img.draggable = false;
+    img.style.left = dx + "px";
+    img.style.top = dy + "px";
+    group.appendChild(img);
+  }
+  group.dataset.seat = String(index+1);
+  parent.appendChild(group);
+}
+farSeats.forEach((p,i)=>addChair(document.getElementById("far-row"),"SE",p,i));
+nearSeats.forEach((p,i)=>addChair(document.getElementById("near-row"),"NW",p,i));
+
+function fitStage() {
+  const scale = Math.min(window.innerWidth/STAGE.width, window.innerHeight/STAGE.height);
+  const stage = document.getElementById("stage");
+  stage.style.transform = `scale(${scale})`;
+  stage.style.left = ((window.innerWidth-STAGE.width*scale)/2) + "px";
+  stage.style.top = ((window.innerHeight-STAGE.height*scale)/2) + "px";
+  stage.style.position = "absolute";
+}
+window.addEventListener("resize", fitStage);
+fitStage();
+
+document.getElementById("debugBtn").addEventListener("click",()=>{
+  document.body.classList.toggle("debug");
+  const on=document.body.classList.contains("debug");
+  document.getElementById("debugBtn").textContent="Debug: "+(on?"ON":"OFF");
+});
+</script>
+</body>
+</html>
